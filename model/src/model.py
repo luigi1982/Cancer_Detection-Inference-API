@@ -82,14 +82,14 @@ class Sinusoidal_pe(nn.Module):
     def forward(self, x):
 
         _, l, d = x.shape
-        pos = torch.arange(l).reshape(-1, 1)
-        idx = torch.arange(d//2).reshape(1, -1)
+        pos = torch.arange(l, device=x.device, dtype=x.dtype).reshape(-1, 1)
+        idx = torch.arange(d // 2, device=x.device, dtype=x.dtype).reshape(1, -1)
         f = pos / (1e4 ** (2 * idx / d))
 
         cos = torch.cos(f)
         sin = torch.sin(f)
 
-        pos_emb = torch.zeros(1, l, d)
+        pos_emb = torch.zeros(1, l, d, device=x.device, dtype=x.dtype)
         pos_emb[0, :, 0::2] = sin
         pos_emb[0, :, 1::2] = cos
 

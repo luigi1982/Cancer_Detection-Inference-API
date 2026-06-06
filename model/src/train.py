@@ -1,11 +1,14 @@
 import torch
 import math
+import os
 from torch import nn
 from tqdm import tqdm
 from sklearn.metrics import roc_auc_score
 
+from model.src.metrics import compute_metrics
 
-def train_loop(model, experiment_name, train_loader, test_loader, epochs=10, lr=1e-3):
+
+def train_loop(model, experiment_name, train_loader, test_loader, device='cpu', epochs=10, lr=1e-3):
 
     ### test if google drive is connected
     save_path = "/content/drive/MyDrive/test.pt"
@@ -13,10 +16,12 @@ def train_loop(model, experiment_name, train_loader, test_loader, epochs=10, lr=
         "this is a test": "this is a test"
     }, save_path)
 
+    ### create a directory where models are saved
+    save_path = f"/content/drive/MyDrive/Projects/Cancer_Detection-Inference-API/model/runs/{experiment_name}"
+    os.makedirs(save_path, exist_ok=True)
+
     # define the loss function
     loss_function = nn.BCEWithLogitsLoss()
-    # get the device
-    device = 'cuda:0' if torch.cuda.is_available() else 'cpu'
 
     # initialize the adam optimizer
     optim = torch.optim.Adam(model.parameters(), lr=lr)
@@ -32,6 +37,10 @@ def train_loop(model, experiment_name, train_loader, test_loader, epochs=10, lr=
     balanced_accuracy = []
     mcc = []
     classes_per_epoch = []
+
+    #keep track of the lowest test loss
+    minimum_test_loss = None
+
 
     if 'cuda' in device:
         torch.cuda.set_device(device)
@@ -69,13 +78,13 @@ def train_loop(model, experiment_name, train_loader, test_loader, epochs=10, lr=
 
             running_train_loss += loss.item()
 
-            # report the train loss
-            running_train_loss /= len(train_loader)
-            print(f"[{epoch+1}/{epochs}] Train Loss: {running_train_loss:.3f}")
+        # report the train loss
+        running_train_loss /= len(train_loader)
+        print(f"[{epoch+1}/{epochs}] Train Loss: {running_train_loss:.3f}")
 
-            all_targets = []
-            all_scores = []
-            classes = {'TP': 0, 'FP': 0, 'TN': 0, 'FN': 0}
+        all_targets = []
+        all_scores = []
+        classes = {'TP': 0, 'FP': 0, 'TN': 0, 'FN': 0}
 
         model.eval()
 
@@ -115,34 +124,48 @@ def train_loop(model, experiment_name, train_loader, test_loader, epochs=10, lr=
                 classes['FN'] += fn.item()
                 classes['TN'] += y.numel() - tp.item() - fp.item() - fn.item()
 
-            # compute roc - auc
-            all_scores = torch.cat(all_scores).numpy()
-            all_targets = torch.cat(all_targets).numpy()
-            test_auc = roc_auc_score(all_targets, all_scores)
+        # compute roc - auc
+        all_scores = torch.cat(all_scores).numpy()
+        all_targets = torch.cat(all_targets).numpy()
+        test_auc = roc_auc_score(all_targets, all_scores)
 
-            # compute other metrics
-            test_precision, test_sensitivity, test_specificity, test_f1_score, test_balanced_accuracy, test_mcc = compute_metrics(classes)
-            roc_auc.append(test_auc)
-            precision.append(test_precision)
-            sensitivity.append(test_sensitivity)
-            specificity.append(test_specificity)
-            f1_score.append(test_f1_score)
-            balanced_accuracy.append(test_balanced_accuracy)
-            mcc.append(test_mcc)
+        # compute other metrics
+        test_precision, test_sensitivity, test_specificity, test_f1_score, test_balanced_accuracy, test_mcc = compute_metrics(classes)
+        roc_auc.append(test_auc)
+        precision.append(test_precision)
+        sensitivity.append(test_sensitivity)
+        specificity.append(test_specificity)
+        f1_score.append(test_f1_score)
+        balanced_accuracy.append(test_balanced_accuracy)
+        mcc.append(test_mcc)
 
-            classes_per_epoch.append(classes)
+        classes_per_epoch.append(classes)
 
-            # append train and test loss
-            running_test_loss /= len(test_loader)
-            train_loss.append(running_train_loss)
-            test_loss.append(running_test_loss)
+        # append train and test loss
+        running_test_loss /= len(test_loader)
+        train_loss.append(running_train_loss)
+        test_loss.append(running_test_loss)
 
-            # report the test loss
-            print(f"[{epoch+1}/{epochs}] Test Loss: {running_test_loss:.3f}")
+        # report the test loss
+        print(f"[{epoch+1}/{epochs}] Test Loss: {running_test_loss:.3f}")
 
+        # check if current model is the best in terms of test loss
+        if not minimum_test_loss or running_test_loss < minimum_test_loss:
 
-    # save the model, only need to save the classifier
-    save_path = f"/content/drive/MyDrive/{experiment_name}.pth"
+            # save model  
+            save_path = f"/content/drive/MyDrive/Projects/Cancer_Detection-Inference-API/model/runs/{experiment_name}/best_model.pth"
+            torch.save({
+                'epoch': epoch,
+                'model_state_dict': model.state_dict()
+            }, save_path)
+
+            # update test error
+            minimum_test_loss = running_test_loss
+
+            print("Saved best Model.")
+
+    # save the model
+    save_path = f"/content/drive/MyDrive/Projects/Cancer_Detection-Inference-API/runs/{experiment_name}/stats.pth"
     torch.save({
         'epoch': epoch,
         'model_state_dict': model.state_dict(),
@@ -157,5 +180,3 @@ def train_loop(model, experiment_name, train_loader, test_loader, epochs=10, lr=
         'balanced_accuracy': balanced_accuracy,
         'mcc': mcc,
     }, save_path)
-
-    return model, train_loss, test_loss, roc_auc, precision, sensitivity, specificity, f1_score, balanced_accuracy, mcc, classes_per_epoch
