@@ -43,13 +43,11 @@ def test_predict_endpoint_accepts_valid_image():
 
     data = response.json()
 
-    assert "prediction" in data
     assert "label" in data
     assert "confidence" in data
     assert "model_version" in data
     assert "inference_time_ms" in data
 
-    assert isinstance(data["prediction"], bool)
     assert isinstance(data["label"], str)
     assert isinstance(data["confidence"], float)
     assert isinstance(data["inference_time_ms"], float)

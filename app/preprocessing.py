@@ -1,7 +1,8 @@
-from PIL import Image
-from torchvision import transforms
-import torch
 import io
+import torch
+from PIL import Image, UnidentifiedImageError
+from torchvision import transforms
+
 
 # define mean, std and image size
 MEAN = [0.7008, 0.5384, 0.6916]
@@ -23,7 +24,10 @@ def preprocess_image(image_bytes: bytes) -> torch.Tensor:
     a tensor of shape (1, C, H, W), ready for model inference.
     """
 
-    image = Image.open(io.BytesIO(image_bytes))
+    try:
+        image = Image.open(io.BytesIO(image_bytes))
+    except UnidentifiedImageError as exc:
+        raise ValueError("Invalid image file.") from exc
 
     # Ensure image has 3 channels
     image = image.convert("RGB")

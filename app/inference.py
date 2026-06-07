@@ -42,14 +42,12 @@ class Predictor:
         with torch.inference_mode():
 
             logit = self.model(img).squeeze()
-
             confidence = torch.sigmoid(logit).item()
-            prediction = confidence >= 0.5
 
         inference_time_ms = (time.perf_counter() - start_time) * 1000
 
         return {
-            "prediction": bool(prediction),
+            "label": "cancer" if confidence >= 0.5 else "healthy",
             "confidence": round(confidence, 4),
             "model_version": MODEL_VERSION,
             "inference_time_ms": round(inference_time_ms, 2),
