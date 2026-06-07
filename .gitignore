@@ -10,5 +10,4 @@ wheels/
 .venv
 
 # other files and folders
-main.py
 runs/
