@@ -52,7 +52,7 @@ class Attention(nn.Module):
         y = torch.reshape(y, (b, l, self.c))
         y = self.out(y)
 
-        return y
+        return y, attn
     
 
 class Block(nn.Module):
@@ -72,10 +72,10 @@ class Block(nn.Module):
 
     def forward(self, x):
 
-        x = x + self.attention(self.ln(x))
-        x = x + self.mlp(x)
+        x_, attn = self.attention(self.ln(x))
+        x = x + self.mlp(x + x_)
 
-        return x
+        return x, attn
     
 class Sinusoidal_pe(nn.Module):
 
@@ -137,18 +137,24 @@ class ViT(nn.Module):
         super().__init__()
 
         self.embedding = VisionEmbedding(dim, patch_size=patch_size)
-        self.blocks = nn.Sequential(
-            *[Block(dim, c=c, num_heads=num_heads, s=s) for _ in range(num_blocks)]
+        self.blocks = nn.ModuleList(
+            [Block(dim, c=c, num_heads=num_heads, s=s) for _ in range(num_blocks)]
         )
         self.classifier = nn.Sequential(
             nn.LayerNorm(dim),
             nn.Linear(dim, 1)
         )
 
-    def forward(self, x):
+    def forward(self, x, return_attention=False):
 
         x = self.embedding(x)
-        x = self.blocks(x)
+        
+        for block in self.blocks:
+            x, attn = block(x)
+
         out = self.classifier(x[:, 0, :])
 
+        if return_attention:
+            return out, attn
+        
         return out

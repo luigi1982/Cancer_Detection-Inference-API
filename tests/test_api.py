@@ -1,4 +1,5 @@
 import io
+import base64
 from PIL import Image
 from fastapi.testclient import TestClient
 
@@ -45,12 +46,31 @@ def test_predict_endpoint_accepts_valid_image():
 
     assert "label" in data
     assert "confidence" in data
+    assert "attention_overlay" in data
     assert "model_version" in data
     assert "inference_time_ms" in data
 
     assert isinstance(data["label"], str)
     assert isinstance(data["confidence"], float)
     assert isinstance(data["inference_time_ms"], float)
+
+    attention_overlay = data["attention_overlay"]
+
+    assert isinstance(attention_overlay, str)
+    assert attention_overlay.startswith("data:image/png;base64,")
+
+    # Check that the base64 part can actually be decoded
+    base64_data = attention_overlay.replace("data:image/png;base64,", "")
+    decoded_bytes = base64.b64decode(base64_data)
+
+    assert len(decoded_bytes) > 0
+
+    # Check that the decoded bytes represent a valid PNG image
+    overlay_image = Image.open(io.BytesIO(decoded_bytes))
+
+    assert overlay_image.format == "PNG"
+    assert overlay_image.size[0] > 0
+    assert overlay_image.size[1] > 0
 
 
 def test_predict_endpoint_rejects_invalid_file_type():

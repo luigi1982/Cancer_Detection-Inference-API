@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Cancer Detection Inference API</title>
+
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <p class="eyebrow">Computer Vision Inference Demo</p>
+      <h1>Cancer Detection Inference API</h1>
+      <p class="subtitle">
+        Upload a histopathology image patch and run inference with a PyTorch Vision Transformer.
+      </p>
+    </section>
+
+    <section class="card upload-card">
+      <div class="upload-area" id="uploadArea">
+        <input
+          type="file"
+          id="imageInput"
+          accept="image/png, image/jpeg"
+          hidden
+        />
+
+        <div class="upload-content">
+          <div class="upload-icon">＋</div>
+          <h2>Upload image</h2>
+          <p>Choose a PNG or JPEG image patch.</p>
+          <button type="button" id="chooseFileButton">
+            Choose file
+          </button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <label class="checkbox-row">
+          <input type="checkbox" id="attentionToggle" />
+          <span>Return attention visualization</span>
+        </label>
+
+        <button type="button" id="predictButton" disabled>
+          Run prediction
+        </button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Input image</h2>
+        <div class="image-frame">
+          <img id="previewImage" alt="Uploaded preview" />
+          <p id="emptyPreviewText">No image selected yet.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Prediction</h2>
+
+        <div id="loadingState" class="loading hidden">
+          Running inference...
+        </div>
+
+        <div id="resultState" class="result hidden">
+          <div class="result-main">
+            <span id="labelBadge" class="badge">—</span>
+            <span id="confidenceText" class="confidence">—</span>
+          </div>
+
+          <dl class="metrics">
+            <div>
+              <dt>Prediction</dt>
+              <dd id="predictionText">—</dd>
+            </div>
+
+            <div>
+              <dt>Confidence</dt>
+              <dd id="confidenceValue">—</dd>
+            </div>
+
+            <div>
+              <dt>Inference time</dt>
+              <dd id="latencyValue">—</dd>
+            </div>
+
+            <div>
+              <dt>Model version</dt>
+              <dd id="modelVersionValue">—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div id="errorState" class="error hidden"></div>
+      </div>
+    </section>
+
+    <section class="card attention-card hidden" id="attentionSection">
+      <h2>Attention visualization</h2>
+      <p class="attention-note">
+        The heatmap visualizes CLS-token attention to image patches. It is an intuitive model
+        visualization, not a clinically validated explanation.
+      </p>
+
+      <div class="attention-grid">
+        <div>
+          <h3>Original</h3>
+          <div class="image-frame">
+            <img id="attentionOriginal" alt="Original image" />
+          </div>
+        </div>
+
+        <div>
+          <h3>Attention overlay</h3>
+          <div class="image-frame">
+            <img id="attentionOverlay" alt="Attention heatmap overlay" />
+            <p id="emptyAttentionText">No attention map returned.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

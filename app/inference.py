@@ -1,7 +1,11 @@
 import time
 import torch
+from torch.nn import functional as F
+from PIL import Image
+import io
 
 from app.preprocessing import preprocess_image
+from app.attention import create_attention_overlay_base64
 from model.src.model import ViT
 
 
@@ -41,14 +45,18 @@ class Predictor:
         # inference
         with torch.inference_mode():
 
-            logit = self.model(img).squeeze()
-            confidence = torch.sigmoid(logit).item()
+            logit, attention = self.model(img, return_attention=True)
+            confidence = torch.sigmoid(logit.squeeze()).item()
 
         inference_time_ms = (time.perf_counter() - start_time) * 1000
 
         return {
             "label": "cancer" if confidence >= 0.5 else "healthy",
             "confidence": round(confidence, 4),
+            "attention_overlay": create_attention_overlay_base64(
+                original_image=Image.open(io.BytesIO(image_bytes)).convert("RGB"),
+                attention_map=attention
+            ),
             "model_version": MODEL_VERSION,
             "inference_time_ms": round(inference_time_ms, 2),
         }

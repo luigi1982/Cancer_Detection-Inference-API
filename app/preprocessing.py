@@ -1,6 +1,6 @@
 import io
+from PIL import UnidentifiedImageError, Image
 import torch
-from PIL import Image, UnidentifiedImageError
 from torchvision import transforms
 
 
@@ -17,7 +17,7 @@ inference_transform = transforms.Compose([
 ])
 
 
-def preprocess_image(image_bytes: bytes) -> torch.Tensor:
+def preprocess_image(image_bytes) -> torch.Tensor:
     
     """
     Takes raw image bytes from an uploaded file and returns
