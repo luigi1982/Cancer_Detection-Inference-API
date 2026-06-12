@@ -4,7 +4,8 @@ A containerized FastAPI application for serving a deep learning image classifica
 
 The project demonstrates an end-to-end inference workflow for a computer vision model, including image preprocessing, API development, Docker containerization, automated testing, CI, and cloud deployment.
 
-> **Disclaimer:** This project is intended for educational and portfolio purposes only.
+Interact with the API through a user interface:
+https://cancer-detection-inference-api-xxt76vrirq-ew.a.run.app/
 
 ## Features
 
@@ -98,7 +99,7 @@ The API expects an image file, for example a PNG or JPEG image. Uploaded images 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/Cancer_Detection-Inference-API.git
+git clone https://github.com/luigi1982/Cancer_Detection-Inference-API.git
 cd Cancer_Detection-Inference-API
 ```
 
@@ -271,28 +272,12 @@ curl.exe -X POST `
   https://YOUR_SERVICE_URL/predict
 ```
 
-## Configuration
-
-Important configuration values are defined in the application code and deployment scripts, including:
-
-* model artifact path
-* model version
-* image input size
-* normalization mean and standard deviation
-* Cloud Run region
-* Artifact Registry repository
-* Docker image name
-* service name
-
-For reproducible inference, the preprocessing pipeline used during deployment should match the deterministic parts of the preprocessing used during training.
 
 ## Limitations
 
-* The model is intended for demonstration and educational purposes only.
 * Predictions are only meaningful for images from the same type of distribution as the training data.
 * The API does not perform medical validation.
 * The current service does not include authentication.
-* The current deployment is optimized for simplicity rather than high-throughput production use.
 
 ## Future Improvements
 
@@ -302,13 +287,4 @@ Possible extensions include:
 * Add structured request and response schemas
 * Add model versioning
 * Add experiment tracking with MLflow
-* Add batch prediction support
 * Add structured logging for monitoring
-* Add latency and error metrics
-* Add a simple frontend for image upload
-* Move deployment from local scripts to GitHub Actions
-* Store model artifacts externally instead of bundling them into the Docker image
-
-## License
-
-Add your chosen license here.
